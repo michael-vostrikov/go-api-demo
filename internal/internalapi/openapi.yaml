@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: Internal API
+  description: API for the system where managers process reviews.
+  version: 1.0.0
+security:
+  - apiKey: []
+paths:
+  /review/accept:
+    post:
+      summary: Accept a review and write changes to the product
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Review"}
+        "400": {$ref: "#/components/responses/ValidationFailed"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /review/decline:
+    post:
+      summary: Decline a review and discard changes
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Review"}
+        "400": {$ref: "#/components/responses/ValidationFailed"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+components:
+  securitySchemes:
+    apiKey: {type: apiKey, in: header, name: X-API-Key}
+  parameters:
+    Id:
+      name: id
+      in: query
+      required: true
+      schema: {type: integer, minimum: 1}
+      example: 1
+  responses:
+    ValidationFailed:
+      description: Input validation failed
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ValidationErrors"}
+    Unauthorized:
+      description: The API key is missing or wrong
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: The review is not found
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: The review is not sent yet or is already processed
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+  schemas:
+    Review:
+      type: object
+      properties:
+        id: {type: integer}
+        userId: {type: integer}
+        productId: {type: integer}
+        status: {type: string, enum: [CREATED, SENT, ACCEPTED, DECLINED]}
+        createdAt: {type: string, format: date-time}
+        processedAt: {type: string, format: date-time, nullable: true}
+        fieldValues:
+          type: object
+          description: Only changed fields are present
+          additionalProperties:
+            type: object
+            properties:
+              new: {}
+              old: {}
+          example:
+            categoryId: {new: 2, old: 1}
+            description: {new: Description of product 1, old: ""}
+    ValidationErrors:
+      type: object
+      additionalProperties:
+        type: array
+        items: {type: string}
+      example:
+        field: [error message 1, error message 2]
+    Error:
+      type: object
+      properties:
+        status: {type: integer}
+        message: {type: string}

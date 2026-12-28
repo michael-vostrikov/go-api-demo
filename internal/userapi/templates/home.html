@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Product content API</title>
+    <style>
+        html, body, input {
+            font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+        body {
+            padding: 0;
+            margin: 0;
+        }
+        .endpoint td {
+            padding: 0.3rem;
+            vertical-align: top;
+        }
+        .endpoint .query, .endpoint .api-key {
+            padding: 0;
+            border: 0;
+            width: 6rem;
+        }
+        .endpoint .data, .endpoint .response {
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.2;
+            width: 30rem;
+            height: 13rem;
+        }
+        .logout {
+            text-align: right;
+            padding: 0.3rem 0.6rem;
+            margin-bottom: 0.3rem;
+            border-bottom: 1px solid #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <form class="logout" method="post" action="/logout">
+        <span>{{.Username}}</span>
+        &nbsp;
+        <button type="submit">logout</button>
+    </form>
+
+    {{range .Endpoints}}
+    <div class="endpoint" data-method="{{.Method}}" data-url="{{.URL}}">
+        <table>
+            <tr>
+                <td>
+                    {{.Method}} {{.URL}}{{if .Query}}?<input type="text" class="query" value="{{.Query}}">{{end}}
+                    {{if .External}}<br>X-API-Key: <input type="text" class="api-key" value="api-key">{{end}}
+                    <br>
+                    <textarea class="data"{{if not .Body}} disabled{{end}}>{{.Body}}</textarea>
+                </td>
+                <td>
+                    <br>
+                    <button class="send">Send</button>
+                </td>
+                <td>
+                    <span class="code"></span>
+                    <br>
+                    <textarea class="response" readonly></textarea>
+                </td>
+            </tr>
+        </table>
+    </div>
+    {{end}}
+
+    <script>
+        document.querySelectorAll('.endpoint').forEach(endpoint => {
+            const $ = selector => endpoint.querySelector(selector);
+
+            $('.send').onclick = async () => {
+                const {method, url} = endpoint.dataset;
+                const query = $('.query')?.value;
+                const apiKey = $('.api-key')?.value;
+                const data = $('.data');
+
+                const params = {method, headers: {'Accept': 'application/json'}};
+                if (apiKey) {
+                    params.headers['X-API-Key'] = apiKey;
+                }
+                if (!data.disabled) {
+                    params.headers['Content-Type'] = 'application/json';
+                    params.body = data.value;
+                }
+
+                $('.code').textContent = '';
+                $('.response').value = '';
+
+                try {
+                    const response = await fetch(url + (query ? '?' + query : ''), params);
+                    const text = await response.text();
+
+                    $('.code').textContent = response.status + ' ' + response.statusText;
+                    try {
+                        $('.response').value = JSON.stringify(JSON.parse(text), null, 4);
+                    } catch {
+                        $('.response').value = text;
+                    }
+                } catch (error) {
+                    $('.code').textContent = String(error);
+                }
+            };
+        });
+    </script>
+</body>
+</html>
